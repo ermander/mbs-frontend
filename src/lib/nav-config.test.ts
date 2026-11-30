@@ -35,9 +35,10 @@ describe('visibleNavSections', () => {
     expect(sections[1][1]).toHaveLength(6)
     expect(sections[1][1]).not.toContain('Dashboard')
     expect(sections[2][1]).toEqual(['Forum'])
-    // 13 dal §14.262: «Offerte», l'editor delle guide.
-    expect(sections[3][1]).toHaveLength(13)
+    // 13 dal §14.262: «Offerte», l'editor delle guide; 14 dal §14.428: «Partite non abbinate».
+    expect(sections[3][1]).toHaveLength(14)
     expect(sections[3][1]).toContain('Offerte')
+    expect(sections[3][1]).toContain('Partite non abbinate')
   })
   it('a user with the tool sees Risultato + Goal but not Backoffice', () => {
     const sections = outline({ role: 'USER_ROLE', tools: ['result_btts'] })

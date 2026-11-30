@@ -9,6 +9,8 @@ import type {
   HealthReport,
   OddsHealthResponse,
   MetricsHistory,
+  UnmatchedReport,
+  InactiveOddsReport,
 } from '@/types/odds-collection'
 
 export async function getMatchings(params?: {
@@ -99,5 +101,35 @@ export async function getOddsHealthHistory(hours = 24): Promise<MetricsHistory> 
   const response = await apiClient.get<MetricsHistory>('/odds-collection/admin/health/history', {
     params: { hours },
   })
+  return response.data
+}
+
+/** §14.428: le partite dei bookmaker ancora da giocare e non abbinate, una voce per partita. */
+export async function getUnmatchedMatches(days = 7): Promise<UnmatchedReport> {
+  const response = await apiClient.get<UnmatchedReport>('/odds-collection/review-queue/unmatched', {
+    params: { days },
+  })
+  return response.data
+}
+
+/** Collega tutte le righe di una partita alla stessa partita del palinsesto. */
+export async function attachReviewQueueGroup(
+  ids: string[],
+  eventId: string,
+): Promise<{ attached: number; skipped: number; failed: Array<{ id: string; error: string }> }> {
+  const response = await apiClient.post<{
+    attached: number
+    skipped: number
+    failed: Array<{ id: string; error: string }>
+  }>('/odds-collection/review-queue/attach-group', { ids, eventId })
+  return response.data
+}
+
+/** §14.428: ogni quota delle partite da giocare, usata dal matcher o il motivo per cui non lo è. */
+export async function getInactiveOdds(fresh = false): Promise<InactiveOddsReport> {
+  const response = await apiClient.get<InactiveOddsReport>(
+    '/odds-collection/admin/health/inactive-odds',
+    { params: fresh ? { fresh: 1 } : undefined },
+  )
   return response.data
 }

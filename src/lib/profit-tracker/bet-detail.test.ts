@@ -183,6 +183,18 @@ describe('modale Modifica gamba', () => {
       undefined,
     )
   })
+  it('un anno fuori misura nella data (2926 invece di 2026) blocca il salvataggio', () => {
+    const l = leg({})
+    const year = new Date().getFullYear()
+    expect(
+      legFormErrors(l, { ...legToForm(l), eventoDataLocal: `${year}-10-30T01:10` }, false)
+        .eventoDataLocal,
+    ).toBeUndefined()
+    expect(
+      legFormErrors(l, { ...legToForm(l), eventoDataLocal: '2926-10-30T01:10' }, false)
+        .eventoDataLocal,
+    ).toBe("L'anno 2926 sembra sbagliato: controlla la data")
+  })
   it('il metodo e la commissione della punta non entrano', () => {
     const l = leg({})
     expect(legFormPatch(l, { ...legToForm(l), commissione: '5' })).toEqual({})

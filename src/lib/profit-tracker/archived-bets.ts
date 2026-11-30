@@ -9,11 +9,17 @@ import type { ArchivedBetEsito, ModalitaSaldo, SportType } from '@/types/profit-
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 
-/** «27/10/26 23:00», la data dell'evento della prima colonna. */
+/**
+ * «27/10/26 23:00», la data dell'evento della prima colonna. L'anno a due cifre vale solo per il
+ * 2000-2099: fuori da lì (una data scritta male, come il 2126) resta intero, altrimenti «26»
+ * nasconde l'errore e la giocata sembra fuori posto nell'ordine.
+ */
 export function eventDateLabel(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+  const y = d.getFullYear()
+  const year = y >= 2000 && y <= 2099 ? String(y).slice(2) : String(y)
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${year} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
 
 /** «archiviata il 28/10»; vuoto quando il backend non ha la data (archiviate prima del §14.298). */
@@ -57,6 +63,9 @@ export const EMPTY_ARCHIVED_FILTERS: ArchivedFilters = {
 }
 
 export type ArchivedSort = 'evento' | 'archiviazione' | 'profitto'
+
+/** La lista si apre con l'ultima archiviata in cima (Emanuele, 30/11). */
+export const DEFAULT_ARCHIVED_SORT: ArchivedSort = 'archiviazione'
 
 /** La query della pagina `page` (da 0, come la paginazione) con ricerca, filtri e ordinamento. */
 export function archivedListParams(

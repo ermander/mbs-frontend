@@ -66,6 +66,8 @@ export function LegEditModal({
   const errors = tried
     ? allErrors
     : {
+        // Un anno fuori misura (2926 invece di 2026) si vede subito, anche aprendo la gamba.
+        eventoDataLocal: form.eventoDataLocal !== '' ? allErrors.eventoDataLocal : undefined,
         quota: form.quota !== '' ? allErrors.quota : undefined,
         stake: form.stake !== '' ? allErrors.stake : undefined,
         commissione: allErrors.commissione,

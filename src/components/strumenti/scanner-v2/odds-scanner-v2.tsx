@@ -185,18 +185,14 @@ export function OddsScannerV2({ page: pageKey = 'oddsmatcher' }: { page?: Matche
     [meta],
   )
   // «Bookmaker principale» = the book the stake goes on: the backend serves the rows with
-  // the «Puntata» leg on it and puts that leg first (§14.386); «Bookmaker di copertura»
-  // and «Exchange» = where the other legs may sit (§14.102).
+  // the «Puntata» leg on it and puts that leg first (§14.386). The page's cover menu = where
+  // the other legs may sit, only the bookmakers chosen there (§14.102, §14.425): «Exchange» on
+  // the Oddsmatcher, «Bookmaker di copertura» (exchanges included) on the Dutcher and the
+  // Trimatcher.
   const bookmakerParam = useMemo(() => bookmakersParam(filters.books), [filters.books])
   const coverParam = useMemo(
-    () =>
-      coverBookmakersParam(
-        filters.coverBooks,
-        filters.exchanges,
-        books.map((b) => b.slug),
-        exchanges.map((b) => b.slug),
-      ),
-    [filters.coverBooks, filters.exchanges, books, exchanges],
+    () => coverBookmakersParam(scope.coverIsExchange ? filters.exchanges : filters.coverBooks),
+    [scope.coverIsExchange, filters.coverBooks, filters.exchanges],
   )
 
   // The multipla is played on one book: exactly one selected in the Book filter.
@@ -230,14 +226,12 @@ export function OddsScannerV2({ page: pageKey = 'oddsmatcher' }: { page?: Matche
     if (filters.marketType) q.market_type = filters.marketType
     if (filters.nation) q.nation = filters.nation
     if (filters.competitionIds.length > 0) q.competitions = filters.competitionIds.join(',')
-    if (multiplaMode && activeBook) {
-      // The rows with the book on the punta side (§14.386, rechecked in the browser),
-      // the covers on any bookmaker or exchange.
-      q.bookmaker = activeBook
-    } else {
-      if (bookmakerParam) q.bookmaker = bookmakerParam
-      if (coverParam) q.cover_bookmakers = coverParam
-    }
+    // In the Multipla: the rows with the active book on the punta side (§14.386, rechecked in
+    // the browser). The covers follow the cover menu there too (§14.425; until then the Multipla
+    // took them on any bookmaker, with the menu still showing the choice).
+    if (multiplaMode && activeBook) q.bookmaker = activeBook
+    else if (bookmakerParam) q.bookmaker = bookmakerParam
+    if (coverParam) q.cover_bookmakers = coverParam
     const minRating = parseNum(filters.minRating)
     const maxRating = parseNum(filters.maxRating)
     if (minRating != null) q.min_rating = minRating

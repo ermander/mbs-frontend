@@ -1,4 +1,5 @@
 import { multiplaLayStakes } from '@/lib/calculators/multipla'
+import { eventYearError } from '@/lib/profit-tracker/event-date'
 import type { BetLeg, BetStatus, ModalitaSaldo } from '@/types/profit-tracker'
 
 /**
@@ -200,6 +201,10 @@ export function legFormErrors(leg: BetLeg, f: LegForm, multipla: boolean): LegFo
   if (!f.eventoNome.trim()) e.eventoNome = "Scrivi il nome dell'evento"
   if (!Number.isFinite(new Date(f.eventoDataLocal).getTime()))
     e.eventoDataLocal = 'Indica data e ora'
+  else {
+    const year = eventYearError(f.eventoDataLocal)
+    if (year) e.eventoDataLocal = year
+  }
   if (!f.mercato.trim()) e.mercato = 'Indica il mercato'
   if (!f.accountId) e.accountId = 'Scegli il conto'
   const quota = parseDecimal(f.quota)

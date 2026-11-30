@@ -15,6 +15,7 @@ import {
 import { AccountChip } from '@/components/profit-tracker/giocate-rapide/use-account-info'
 import { useProfitTrackerStore } from '@/stores/profit-tracker-store'
 import { valoreAttesoGamba, vantaggioPercentuale } from '@/lib/profit-tracker/expected-value'
+import { eventYearError } from '@/lib/profit-tracker/event-date'
 import { cn, sanitizeDecimal } from '@/lib/utils'
 import type {
   BetBonusType,
@@ -196,7 +197,8 @@ export function SingolaBetModal({ open, onOpenChange, onSaved }: SingolaBetModal
   // Gli errori compaiono dopo il primo «Salva»; quota e importi anche appena scritti.
   const errors = {
     evento: tried && !eventoNome.trim() ? "Scrivi il nome dell'evento" : undefined,
-    data: tried && !eventoDataLocal ? "Indica data e ora dell'evento" : undefined,
+    data:
+      tried && !eventoDataLocal ? "Indica data e ora dell'evento" : eventYearError(eventoDataLocal),
     mercato:
       tried && !mercato.trim() ? 'Indica il mercato, ad esempio 1X2 o Over/Under' : undefined,
     conto: tried && !accountId ? 'Scegli il conto su cui hai giocato' : undefined,
@@ -217,6 +219,7 @@ export function SingolaBetModal({ open, onOpenChange, onSaved }: SingolaBetModal
     !!eventoNome.trim() &&
     !!mercato.trim() &&
     !!eventoDataLocal &&
+    !eventYearError(eventoDataLocal) &&
     !!accountId &&
     realeOk &&
     valoreOk &&

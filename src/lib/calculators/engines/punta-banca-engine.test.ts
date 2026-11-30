@@ -86,6 +86,27 @@ describe('computePuntaBanca — the Oddsmatcher modal cases', () => {
     expect(r.ratingSeVinciPuntata).toBeCloseTo(91.73, 2)
   })
 
+  it('a bonus alone is a stake: lays the bonus, the book costs nothing', () => {
+    for (const puntata of [null, 0]) {
+      const r = computePuntaBanca(
+        input({ puntata, bonus: 20, quotaPunta: 4, quotaBanca: 4.2, commissionePercent: 4.5 }),
+      )
+      expect(r.showSummary).toBe(true)
+      expect(r.puntataEffettiva).toBe(20)
+      expect(r.layStake).toBeCloseTo(80 / 4.155, 9)
+      expect(r.layStakeRounded).toBe(19.25)
+      expect(r.responsabilita).toBeCloseTo(61.6, 9)
+      expect(r.totalSeVinciPuntata).toBeCloseTo(18.4, 9)
+      expect(r.totalSeVinciBancata).toBeCloseTo(18.38, 9)
+      expect(r.guadagnoMinimo).toBeCloseTo(18.38, 9)
+    }
+  })
+
+  it('no stake and no bonus, or a negative stake: nothing to compute', () => {
+    expect(computePuntaBanca(input({ puntata: 0, bonus: 0 })).showSummary).toBe(false)
+    expect(computePuntaBanca(input({ puntata: -10, bonus: 50 })).layStake).toBeNull()
+  })
+
   it('imbalance scales the lay stake', () => {
     const r = computePuntaBanca(input({ commissionePercent: 0, imbalancePercent: 10 }))
     expect(r.layStake).toBeCloseTo(110, 9)

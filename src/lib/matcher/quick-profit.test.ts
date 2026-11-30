@@ -40,6 +40,22 @@ describe('quickProfit', () => {
     })
   })
 
+  it('a bonus alone is enough, on back/lay and on a dutch', () => {
+    const backLay = row({
+      legs: [leg('sisal', 'BACK Over', 2), leg('betfair', 'LAY Over', 2, true)],
+    })
+    const bl = quickProfit(backLay, { puntata: null, bonus: 100, rimborso: 0 }, 5, null)
+    expect(bl.covers).toEqual([102.55])
+    expect(bl.profit).toBeCloseTo(97.42, 9)
+    const dutch = row({
+      matchType: 'dutch_2way',
+      legs: [leg('snai', 'NG', 2.1), leg('staryes', 'GG', 1.77)],
+    })
+    const d = quickProfit(dutch, { puntata: 0, bonus: 50, rimborso: 0 }, 4.5, null)
+    expect(d.covers).toEqual([59.3])
+    expect(d.profit).toBeCloseTo(45.661, 9)
+  })
+
   it('back/lay: the Punta-Banca minimum profit and the lay stake', () => {
     const r = row({ legs: [leg('sisal', 'BACK Over', 2), leg('betfair', 'LAY Over', 2, true)] })
     const q = quickProfit(r, { puntata: 100, bonus: 0, rimborso: 0 }, 5, null)

@@ -14,7 +14,9 @@ import { dutchRating, netOdds } from './odds'
  * profits, like the stake the user actually places. Profits count the real
  * stake as the only cost of the punta
  * leg: a bonus is not money out of pocket. The rimborso is cashed when the
- * punta leg loses, i.e. when a cover wins.
+ * punta leg loses, i.e. when a cover wins. A bonus alone is a stake too: an
+ * empty or zero real stake with a bonus covers the bonus, and the outlay is
+ * the covers only.
  */
 
 export interface DutchLegInput {
@@ -28,6 +30,7 @@ export interface DutchInput {
   legs: DutchLegInput[]
   /** Index of the leg the stake goes on. */
   puntaIndex: number
+  /** Real stake; null (empty field) counts as 0, so a bonus alone is enough. */
   puntata: number | null
   bonus: number
   rimborso: number
@@ -63,8 +66,8 @@ export interface DutchResult {
 }
 
 export function computeDutch(input: DutchInput): DutchResult {
-  const puntataNum = input.puntata
-  const puntataEffettiva = (puntataNum ?? 0) + input.bonus
+  const puntataReale = input.puntata ?? 0
+  const puntataEffettiva = puntataReale + input.bonus
   const clamped = Math.max(-30, Math.min(30, input.imbalancePercent))
   const imbalanceFactor = Number.isFinite(clamped) ? 1 + clamped / 100 : 1
 
@@ -79,8 +82,8 @@ export function computeDutch(input: DutchInput): DutchResult {
   const puntaOk =
     input.puntaIndex >= 0 &&
     input.puntaIndex < input.legs.length &&
-    puntataNum != null &&
-    puntataNum > 0 &&
+    puntataReale >= 0 &&
+    input.bonus >= 0 &&
     puntataEffettiva > 0
   const puntaNet = puntaOk && allPriced ? (nets[input.puntaIndex] as number) : null
 
@@ -120,9 +123,9 @@ export function computeDutch(input: DutchInput): DutchResult {
   const coversComputed = coversOk && legs.every((l) => l.stake != null)
   let totalOutlay: number | null = null
   let guadagnoMinimo: number | null = null
-  if (coversComputed && puntataNum != null) {
+  if (coversComputed) {
     const coversTotal = legs.filter((l) => !l.isPunta).reduce((sum, l) => sum + (l.stake ?? 0), 0)
-    totalOutlay = puntataNum + coversTotal
+    totalOutlay = puntataReale + coversTotal
     for (const leg of legs) {
       const payout = leg.payout ?? 0
       leg.profit = leg.isPunta ? payout - totalOutlay : payout - totalOutlay + input.rimborso

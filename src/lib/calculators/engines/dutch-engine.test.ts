@@ -80,6 +80,28 @@ describe('computeDutch — two legs', () => {
     expect(r.legs[1].profit).toBeCloseTo(63.62, 9)
   })
 
+  it('a bonus alone is a stake: covers the bonus, the outlay is the cover only', () => {
+    // The prod case: «Puntata su NG» empty or 0, «Puntata bonus» 50, NG 2.10 against GG 1.77.
+    for (const puntata of [null, 0]) {
+      const r = computeDutch(input({ legs: [book(2.1), book(1.77)], puntata, bonus: 50 }))
+      expect(r.showSummary).toBe(true)
+      expect(r.puntataEffettiva).toBe(50)
+      expect(r.legs[0].stake).toBe(50)
+      expect(r.legs[1].stakeExact).toBeCloseTo(stakeBFromStakeA(50, 2.1, 1.77) as number, 9)
+      expect(r.legs[1].stake).toBe(59.3)
+      expect(r.totalOutlay).toBeCloseTo(59.3, 9)
+      expect(r.legs[0].profit).toBeCloseTo(45.7, 9)
+      expect(r.legs[1].profit).toBeCloseTo(45.661, 9)
+      expect(r.guadagnoMinimo).toBeCloseTo(45.661, 9)
+    }
+  })
+
+  it('no stake and no bonus, or a negative stake: nothing to compute', () => {
+    expect(computeDutch(input({ puntata: null, bonus: 0 })).showSummary).toBe(false)
+    expect(computeDutch(input({ puntata: 0, bonus: 0 })).showSummary).toBe(false)
+    expect(computeDutch(input({ puntata: -10, bonus: 50 })).showSummary).toBe(false)
+  })
+
   it('nothing to compute without a stake, a price or a positive numerator; the rating survives', () => {
     expect(computeDutch(input({ puntata: null })).showSummary).toBe(false)
     expect(computeDutch(input({ puntata: null })).rating).toBeCloseTo(104.76, 2)

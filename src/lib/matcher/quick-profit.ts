@@ -25,6 +25,11 @@ export interface QuickProfit {
   covers: number[]
 }
 
+/** A stake to compute on: the real stake, the bonus, or both (a bonus alone is enough). */
+export function hasSharedStake(shared: SharedAmounts): boolean {
+  return (shared.puntata ?? 0) + shared.bonus > 0
+}
+
 /** The price of a leg as the user sees it: gross on an exchange dutch leg (the store keeps it net). */
 export function legDisplayOdds(
   leg: MatcherResult['legs'][number],
@@ -44,7 +49,7 @@ export function quickProfit(
   commissionPercent: number,
   meta: MatcherMeta | null | undefined,
 ): QuickProfit {
-  if (shared.puntata == null || shared.puntata <= 0) return { profit: null, covers: [] }
+  if (!hasSharedStake(shared)) return { profit: null, covers: [] }
 
   if (row.matchType === 'back_lay') {
     const [back, lay] = row.legs

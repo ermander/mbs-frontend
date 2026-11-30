@@ -37,7 +37,7 @@ export interface PartialLayTotals {
 }
 
 export interface PuntaBancaInput {
-  /** Real stake on the book; null when the field is empty. */
+  /** Real stake on the book; null when the field is empty, which counts as 0: a bonus alone is enough. */
   puntata: number | null
   bonus: number
   rimborso: number
@@ -83,38 +83,36 @@ function finiteOrNull(n: number): number | null {
 }
 
 export function computePuntaBanca(input: PuntaBancaInput): PuntaBancaResult {
-  const puntataNum = input.puntata
+  const puntataNum = input.puntata ?? 0
   const bonusNum = input.bonus
   const rimborsoNum = input.rimborso
-  const puntataEffettiva = (puntataNum ?? 0) + bonusNum
+  const puntataEffettiva = puntataNum + bonusNum
+  const amountsOk = puntataNum >= 0 && bonusNum >= 0 && puntataEffettiva > 0
   const quotaPuntaNum = input.quotaPunta
   const quotaBancaNum = input.quotaBanca
   const commissioneNum = input.commissionePercent
   const isRimborso = rimborsoNum > 0
 
   let layStake: number | null = null
-  if (quotaPuntaNum != null && quotaBancaNum != null && puntataNum != null && puntataNum > 0) {
-    const backStake = puntataNum + bonusNum
-    if (backStake > 0) {
-      if (isRimborso) {
-        // Rimborso integrato: L = ((S+B)·Qp − R) / (Ql − c) · factor(imbalance)
-        const base = layStakeRimborso(
-          backStake,
-          quotaPuntaNum,
-          rimborsoNum,
-          quotaBancaNum,
-          commissioneNum,
-        )
-        if (base != null) layStake = finiteOrNull(base * getImbalanceFactor(input.imbalancePercent))
-      } else {
-        layStake = layStakeWithImbalance(
-          backStake,
-          quotaPuntaNum,
-          quotaBancaNum,
-          commissioneNum,
-          input.imbalancePercent,
-        )
-      }
+  if (quotaPuntaNum != null && quotaBancaNum != null && amountsOk) {
+    if (isRimborso) {
+      // Rimborso integrato: L = ((S+B)·Qp − R) / (Ql − c) · factor(imbalance)
+      const base = layStakeRimborso(
+        puntataEffettiva,
+        quotaPuntaNum,
+        rimborsoNum,
+        quotaBancaNum,
+        commissioneNum,
+      )
+      if (base != null) layStake = finiteOrNull(base * getImbalanceFactor(input.imbalancePercent))
+    } else {
+      layStake = layStakeWithImbalance(
+        puntataEffettiva,
+        quotaPuntaNum,
+        quotaBancaNum,
+        commissioneNum,
+        input.imbalancePercent,
+      )
     }
   }
 
@@ -208,11 +206,11 @@ export function computePuntaBanca(input: PuntaBancaInput): PuntaBancaResult {
     partialLayTotals?.totalExchangeProfit ?? exchangeProfitRounded ?? exchangeProfit
 
   const totalSeVinciPuntata =
-    puntataNum == null || quotaPuntaNum == null || effResponsabilita == null
+    quotaPuntaNum == null || effResponsabilita == null
       ? null
-      : (puntataNum + bonusNum) * quotaPuntaNum - puntataNum - effResponsabilita
+      : puntataEffettiva * quotaPuntaNum - puntataNum - effResponsabilita
   const totalSeVinciBancata =
-    effExchangeProfit == null ? null : -(puntataNum ?? 0) + effExchangeProfit + rimborsoNum
+    effExchangeProfit == null ? null : -puntataNum + effExchangeProfit + rimborsoNum
   const guadagnoMinimo =
     totalSeVinciPuntata == null || totalSeVinciBancata == null
       ? null
@@ -220,7 +218,7 @@ export function computePuntaBanca(input: PuntaBancaInput): PuntaBancaResult {
   const ratingSeVinciPuntata =
     puntataEffettiva <= 0 || totalSeVinciPuntata == null
       ? null
-      : finiteOrNull(((totalSeVinciPuntata + (puntataNum ?? 0)) / puntataEffettiva) * 100)
+      : finiteOrNull(((totalSeVinciPuntata + puntataNum) / puntataEffettiva) * 100)
   const ratingSeVinciBancata =
     puntataEffettiva <= 0 || effExchangeProfit == null
       ? null
@@ -231,8 +229,7 @@ export function computePuntaBanca(input: PuntaBancaInput): PuntaBancaResult {
       : null
 
   const showSummary =
-    puntataNum != null &&
-    puntataNum > 0 &&
+    amountsOk &&
     quotaPuntaNum != null &&
     quotaBancaNum != null &&
     layStake != null &&

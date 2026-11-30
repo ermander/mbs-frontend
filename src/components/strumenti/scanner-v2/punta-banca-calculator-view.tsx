@@ -103,7 +103,8 @@ export function PuntaBancaCalculatorView({
   const result = useMemo(
     () =>
       computePuntaBanca({
-        puntata: puntataNum,
+        // A bonus-only play is saved with stake 0 and the bonus in bonusValore (§14.115).
+        puntata: puntataNum ?? 0,
         bonus: bonusNum,
         rimborso: rimborsoNum,
         quotaPunta: quotaPuntaNum,
@@ -166,7 +167,7 @@ export function PuntaBancaCalculatorView({
   )
 
   const handleConfirm = async (accountIds: Record<string, string>) => {
-    if (!canSend || quotaPuntaNum == null || quotaBancaNum == null || puntataNum == null) return
+    if (!canSend || quotaPuntaNum == null || quotaBancaNum == null) return
     if (result.layStake == null || result.responsabilita == null) return
     if (partialLays.length > 0 && !result.hasValidPartialLays) {
       setSaveError('Completa tutti i campi delle bancate parziali prima di salvare.')
@@ -181,7 +182,8 @@ export function PuntaBancaCalculatorView({
         categoria,
         accountIdPunta: accountIds.punta,
         accountIdBanca: accountIds.banca,
-        puntata: puntataNum,
+        // A bonus-only play is saved with stake 0 and the bonus in bonusValore (§14.115).
+        puntata: puntataNum ?? 0,
         bonus: bonusNum,
         rimborso: rimborsoNum,
         quotaPunta: quotaPuntaNum,
@@ -231,7 +233,7 @@ export function PuntaBancaCalculatorView({
         {
           id: 'banca',
           esito: `Se vince la bancata su ${exchangeName}`,
-          legs: [puntataNum != null ? -puntataNum : null, effExchangeProfit],
+          legs: [-(puntataNum ?? 0), effExchangeProfit],
           rimborso: result.isRimborso ? rimborsoNum : 0,
           totale: result.totalSeVinciBancata,
         },

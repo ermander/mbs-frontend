@@ -117,7 +117,8 @@ export function DutchCalculatorView({
           commissionPercent: exchangeFlags[i] ? commissioneNum : 0,
         })),
         puntaIndex,
-        puntata: puntataNum,
+        // A bonus-only play is saved with stake 0 and the bonus in bonusValore (§14.115).
+        puntata: puntataNum ?? 0,
         bonus: bonusNum,
         rimborso: rimborsoNum,
         imbalancePercent: imbalance,
@@ -157,7 +158,7 @@ export function DutchCalculatorView({
   )
 
   const handleConfirm = async (accountIds: Record<string, string>) => {
-    if (!result.showSummary || puntataNum == null) return
+    if (!result.showSummary) return
     if (quoteNums.some((q) => q == null)) return
     setSaving(true)
     setSaveError(null)
@@ -166,7 +167,8 @@ export function DutchCalculatorView({
         event,
         categoria,
         puntaIndex,
-        puntata: puntataNum,
+        // A bonus-only play is saved with stake 0 and the bonus in bonusValore (§14.115).
+        puntata: puntataNum ?? 0,
         bonus: bonusNum,
         rimborso: rimborsoNum,
         legs: row.legs.map((leg, i) => ({

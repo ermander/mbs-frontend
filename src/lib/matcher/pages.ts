@@ -7,8 +7,9 @@ import type { MatchType, MatcherMeta } from '@/types/matcher'
  * - Oddsmatcher: punta sul book, banca sull'exchange (`back_lay`), 2 or 3 outcomes;
  * - Dutcher: punta-punta on the two outcomes of a market (`dutch_2way`);
  * - Trimatcher: punta-punta on the three outcomes of a market (`dutch_3way`).
- * A dutch leg may sit on an exchange as a back at the net price, as before (the «Exchange»
- * filter of the panel restricts it).
+ * A dutch leg may sit on an exchange as a back at the net price, as before: on the Dutcher and
+ * the Trimatcher the exchanges are entries of «Bookmaker di copertura», and a choice there is the
+ * whole set of covers (§14.425).
  */
 export type MatcherPageKey = 'oddsmatcher' | 'dutcher' | 'trimatcher'
 

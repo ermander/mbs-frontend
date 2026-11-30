@@ -35,11 +35,15 @@ export interface ScannerV2Filters {
   marketType: string
   /** The books the stake goes on (slugs): the «Puntata» leg on one of them (§14.386); none = any. */
   books: string[]
-  /** The books the OTHER legs («Bancata · copertura») may sit on (§14.102, §14.386); none = any book. */
+  /**
+   * Dutcher and Trimatcher: the bookmakers the OTHER legs («Copertura») may sit on, exchanges
+   * included (a dutch leg can be a back on Betfair); only these, none = any (§14.102, §14.386,
+   * §14.425).
+   */
   coverBooks: string[]
   /**
-   * The exchanges the other legs may sit on; none = any exchange. On the Oddsmatcher the menu is in
-   * the main bar, in place of «Bookmaker di copertura» (its other leg is always a lay, §14.406).
+   * Oddsmatcher: the exchanges the lay may sit on; none = any exchange. Its menu is in the main
+   * bar, in place of «Bookmaker di copertura» (the other leg is always a lay, §14.406).
    */
   exchanges: string[]
   minRating: string
@@ -148,7 +152,7 @@ function PanelGroup({ title, children }: { title: string; children: React.ReactN
  * prices with «Aggiorna»; the advanced panel (Evento, Scommessa) and the active filters.
  * §14.406: the same bar on the three pages of the scanner; on the Oddsmatcher the second menu
  * is «Exchange» (where the lay goes), on the Dutcher and the Trimatcher «Bookmaker di copertura»
- * with «Exchange» in the panel, as before.
+ * with the exchanges among its entries (§14.425: no «Exchange» menu in the panel any more).
  */
 export function ScannerV2FilterBar({
   matcherPage,
@@ -174,6 +178,10 @@ export function ScannerV2FilterBar({
     shortBookmakerName(list.find((b) => b.slug === slug)?.name ?? slug)
   const namesOf = (slugs: string[], list: MatcherBookmaker[]) =>
     slugs.map((s) => bookName(s, list)).join(', ')
+  // §14.425: on the Dutcher and the Trimatcher a cover can be a back on an exchange (Betfair in the
+  // «Copertura» column), so the cover menu lists every bookmaker of the meta, exchanges included,
+  // in its order; a choice there is the whole set of covers.
+  const coverBookmakers = meta?.bookmakers ?? []
 
   const scope = { sport: filters.sport, nation: filters.nation }
   const competitionsInScope = (meta?.competitions ?? []).filter(
@@ -238,7 +246,7 @@ export function ScannerV2FilterBar({
   if (filters.coverBooks.length > 0)
     chips.push({
       key: 'copertura',
-      label: `Copertura: ${namesOf(filters.coverBooks, books)}`,
+      label: `Copertura: ${namesOf(filters.coverBooks, coverBookmakers)}`,
       clear: () => onChange({ coverBooks: [] }),
     })
   if (filters.exchanges.length > 0)
@@ -306,7 +314,8 @@ export function ScannerV2FilterBar({
           className="col-span-2 sm:col-span-1"
         />
         {/* §14.406: the other leg of the Oddsmatcher is the exchange's lay, so its cover menu
-            lists the exchanges; the Dutcher and the Trimatcher cover on the books. */}
+            lists the exchanges; the Dutcher and the Trimatcher cover on books and exchanges, all
+            in the one menu (§14.425). */}
         {matcherPage.coverIsExchange ? (
           <OmDropdown
             id="om-cover"
@@ -326,7 +335,7 @@ export function ScannerV2FilterBar({
             chips
             label="Bookmaker di copertura"
             allLabel="Tutti i bookmaker"
-            options={bookOptions(books)}
+            options={bookOptions(coverBookmakers)}
             selected={filters.coverBooks}
             onChange={(next) => onChange({ coverBooks: next })}
             panelWidth={220}
@@ -511,28 +520,10 @@ export function ScannerV2FilterBar({
               selected={filters.marketType ? [filters.marketType] : []}
               onChange={(next) => onChange({ marketType: next[0] ?? '' })}
             />
-            {/* On the Oddsmatcher the exchanges are in the main bar (§14.406). */}
-            {!matcherPage.coverIsExchange && (
-              <OmDropdown
-                id="om-exchange"
-                label="Exchange"
-                allLabel="Tutti gli exchange"
-                size="sm"
-                searchable={exchanges.length > 6}
-                panelWidth={220}
-                options={bookOptions(exchanges)}
-                selected={filters.exchanges}
-                onChange={(next) => onChange({ exchanges: next })}
-                emptyText={loadingText ?? 'Nessun exchange nel deposito'}
-              />
-            )}
-            <span
-              className={cn(
-                'hidden lg:block',
-                matcherPage.coverIsExchange ? 'lg:col-span-3' : 'lg:col-span-2',
-              )}
-              aria-hidden
-            />
+            {/* The exchanges are in the main bar: «Exchange» on the Oddsmatcher (§14.406), inside
+                «Bookmaker di copertura» on the Dutcher and the Trimatcher (§14.425; before, a menu
+                here that, left empty, let every exchange in next to the chosen covers). */}
+            <span className="hidden lg:col-span-3 lg:block" aria-hidden />
             <CalcNumberField
               id="om-min-odds"
               label="Quota minima"

@@ -27,6 +27,7 @@ import { useAccountInfo } from '@/components/profit-tracker/giocate-rapide/use-a
 import { formatMoney } from '@/lib/landing-format'
 import { getErrorMessage } from '@/lib/error-utils'
 import {
+  DEFAULT_ARCHIVED_SORT,
   EMPTY_ARCHIVED_FILTERS,
   ESITO_LABEL,
   NO_TAG,
@@ -67,8 +68,8 @@ const PAGE_SIZES = [10, 25, 50]
 const SEARCH_DEBOUNCE_MS = 300
 
 const SORT_OPTIONS = [
-  { value: 'evento', label: 'Data evento' },
   { value: 'archiviazione', label: 'Data archiviazione' },
+  { value: 'evento', label: 'Data evento' },
   { value: 'profitto', label: 'Profitto, dal più alto' },
 ]
 const SPORT_OPTIONS = [
@@ -110,7 +111,7 @@ export function GiocateArchiviateView() {
   const [q, setQ] = useState('')
   const [searched, setSearched] = useState('')
   const [reload, setReload] = useState(0)
-  const [sort, setSort] = useState<ArchivedSort>('evento')
+  const [sort, setSort] = useState<ArchivedSort>(DEFAULT_ARCHIVED_SORT)
   const [filters, setFilters] = useState<ArchivedFilters>(EMPTY_ARCHIVED_FILTERS)
   const [showFilters, setShowFilters] = useState(false)
   const [page, setPage] = useState(0)

@@ -19,7 +19,12 @@ import {
   matcherRowKey,
   outcomeName,
 } from '@/lib/matcher/format'
-import { legDisplayOdds, quickProfit, type SharedAmounts } from '@/lib/matcher/quick-profit'
+import {
+  hasSharedStake,
+  legDisplayOdds,
+  quickProfit,
+  type SharedAmounts,
+} from '@/lib/matcher/quick-profit'
 import type { MatcherPage } from '@/lib/matcher/pages'
 import type { MatcherLeg, MatcherMeta, MatcherResult } from '@/types/matcher'
 import { cn } from '@/lib/utils'
@@ -190,7 +195,7 @@ function QuickProfit({
   commissionPercent: number
   meta: MatcherMeta | null
 }) {
-  if (shared.puntata == null || shared.puntata <= 0) return null
+  if (!hasSharedStake(shared)) return null
   const q = quickProfit(row, shared, commissionPercent, meta)
   if (q.profit == null) return null
   return <DsMoney value={q.profit} size="sm" />

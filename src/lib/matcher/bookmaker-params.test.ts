@@ -1,25 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { bookmakersParam, coverBookmakersParam } from './bookmaker-params'
 
-const BOOKS = ['sisal', 'bwin', 'betsson']
-const EXCHANGES = ['betfair']
-
 describe('coverBookmakersParam', () => {
-  it('is absent when neither cover books nor exchanges are selected', () => {
-    expect(coverBookmakersParam([], [], BOOKS, EXCHANGES)).toBeUndefined()
+  it('is absent when no cover is chosen', () => {
+    expect(coverBookmakersParam([])).toBeUndefined()
   })
-  it('cover books selected: those books plus every exchange', () => {
-    expect(coverBookmakersParam(['bwin'], [], BOOKS, EXCHANGES)).toBe('betfair,bwin')
-  })
-  it('exchanges selected: every book plus those exchanges', () => {
-    expect(coverBookmakersParam([], ['betfair'], BOOKS, ['betfair', 'smarkets'])).toBe(
-      'betfair,betsson,bwin,sisal',
+  it('books chosen: only those books, no exchange added (§14.425)', () => {
+    expect(coverBookmakersParam(['staryes', 'bet365', 'eplay24', 'betsson'])).toBe(
+      'bet365,betsson,eplay24,staryes',
     )
   })
-  it('both selected: sorted union without duplicates', () => {
-    expect(coverBookmakersParam(['sisal', 'bwin', 'sisal'], ['betfair'], BOOKS, EXCHANGES)).toBe(
-      'betfair,bwin,sisal',
-    )
+  it('an exchange chosen with the books: the exchange too', () => {
+    expect(coverBookmakersParam(['bwin', 'betfair'])).toBe('betfair,bwin')
+  })
+  it('exchanges only (the Oddsmatcher): only those exchanges, no book added', () => {
+    expect(coverBookmakersParam(['betfair'])).toBe('betfair')
+  })
+  it('sorted without duplicates', () => {
+    expect(coverBookmakersParam(['sisal', 'bwin', 'sisal'])).toBe('bwin,sisal')
   })
 })
 

@@ -223,3 +223,94 @@ export interface MetricsHistory {
   retentionDays: number
   series: MetricSeries[]
 }
+
+// ── «Partite non abbinate» (§14.428) ──────────────────────────────────
+// Le partite dei bookmaker ancora da giocare che il matcher non ha legato a una partita del
+// palinsesto, una voce per partita, con la partita del palinsesto proposta e il motivo.
+
+/** Perché non è abbinata: orario diverso, nomi diversi alla stessa ora, nessuna partita simile, campionato che non leggiamo. */
+export type UnmatchedReason = 'time' | 'names' | 'no_fixture' | 'league'
+
+export interface UnmatchedItem {
+  id: string
+  bookmakerSlug: string
+  bookmakerName: string
+  homeName: string | null
+  awayName: string | null
+  competitionName: string | null
+  startTime: string
+  createdAt: string
+}
+
+export interface UnmatchedCandidate {
+  eventId: string
+  competitionName: string
+  countryName: string | null
+  homeName: string | null
+  awayName: string | null
+  startTime: string
+  bookmakersMapped: number
+  bookmakersWithOdds: number
+  inverted: boolean
+}
+
+export interface UnmatchedGroup {
+  key: string
+  startTime: string
+  sportName: string | null
+  homeName: string | null
+  awayName: string | null
+  competitionName: string | null
+  bookmakerCompetitionName: string | null
+  inReadLeague: boolean
+  reason: UnmatchedReason
+  timeDiffMinutes: number | null
+  beyondMatcherWindow: boolean
+  candidate: UnmatchedCandidate | null
+  items: UnmatchedItem[]
+}
+
+export interface UnmatchedReport {
+  generatedAt: string
+  days: number
+  queue: { pending: number; played: number; future: number }
+  rows: number
+  truncated: boolean
+  totals: {
+    groups: number
+    inReadLeagues: number
+    byReason: Record<UnmatchedReason, number>
+    withoutBookmakers: number
+  }
+  groups: UnmatchedGroup[]
+}
+
+// ── Quote non attive per motivo (§14.428) ─────────────────────────────
+
+export type InactiveReason =
+  | 'competition_off'
+  | 'market_out_of_scope'
+  | 'price_one'
+  | 'suspended_by_book'
+  | 'gone_from_book'
+  | 'book_not_read'
+  | 'active_competition_off'
+  | 'active_event_off'
+  | 'active_not_reconfirmed'
+
+export interface InactiveOddsRow {
+  slug: string
+  name: string
+  total: number
+  usable: number
+  reasons: Record<InactiveReason, number>
+  suspendedLast24h: number
+}
+
+export interface InactiveOddsReport {
+  generatedAt: string
+  toleranceSeconds: number
+  marketScope: boolean
+  totals: Omit<InactiveOddsRow, 'slug' | 'name'>
+  bookmakers: InactiveOddsRow[]
+}

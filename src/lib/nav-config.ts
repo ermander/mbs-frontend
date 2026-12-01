@@ -36,6 +36,7 @@ import {
   Columns2,
   Columns3,
   Medal,
+  Unlink,
 } from 'lucide-react'
 
 import type { AuthUser, UserRole } from '@/services/api/auth-client'
@@ -189,6 +190,7 @@ export const authNavSections: AuthNavSection[] = [
       { label: 'Sport Mappings', href: '/backoffice/sport-mappings', icon: Trophy },
       { label: 'Matchings', href: '/backoffice/matchings', icon: Link2 },
       { label: 'Matcher', href: '/backoffice/matcher', icon: GitMerge },
+      { label: 'Partite non abbinate', href: '/backoffice/non-abbinate', icon: Unlink },
       { label: 'Palinsesto API-Football', href: '/backoffice/palinsesto', icon: CalendarDays },
       { label: 'Competizioni da leggere', href: '/backoffice/competizioni', icon: ListFilter },
       { label: 'Utenti', href: '/backoffice/users', icon: Users },

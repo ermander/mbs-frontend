@@ -4,6 +4,8 @@
  * drill-down, with the shapes of the backend DTOs (services/api/backoffice-*-client.ts). Data
  * lives in memory and is made up: enough rows to see every state of the pages, not a copy of prod.
  */
+const { createUnmatchedMock } = require('./unmatched')
+
 const DAY = 86_400_000
 
 const iso = (ms) => new Date(ms).toISOString()
@@ -184,6 +186,7 @@ function buildFixtures(now) {
 }
 
 function createBackofficeMock(now) {
+  const unmatched = createUnmatchedMock(now)
   const fixtures = buildFixtures(now)
   const fixtureById = new Map(fixtures.map((f) => [f.eventId, f]))
 
@@ -828,6 +831,25 @@ function createBackofficeMock(now) {
     }
     if (path === '/api/odds-collection/review-queue/provider/budget') {
       send(200, budget)
+      return true
+    }
+    // §14.428: «Partite non abbinate» (mock-api/unmatched.js).
+    if (path === '/api/odds-collection/review-queue/unmatched' && method === 'GET') {
+      const days = Math.min(14, Math.max(1, parseInt(params.get('days') ?? '7', 10) || 7))
+      send(200, unmatched.report(days))
+      return true
+    }
+    if (path === '/api/odds-collection/review-queue/attach-group' && method === 'POST') {
+      const body = await readBody()
+      if (!Array.isArray(body.ids) || body.ids.length === 0 || !body.eventId) {
+        send(400, { error: 'ids (1-100 uuid) ed eventId (uuid) sono obbligatori' })
+        return true
+      }
+      send(200, unmatched.attachGroup(body.ids, body.eventId))
+      return true
+    }
+    if (path === '/api/odds-collection/admin/health/inactive-odds' && method === 'GET') {
+      send(200, unmatched.inactiveOdds())
       return true
     }
     const rqMatch = path.match(/^\/api\/odds-collection\/review-queue\/([^/]+)\/(attach|reject)$/)

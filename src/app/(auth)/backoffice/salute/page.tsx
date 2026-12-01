@@ -10,6 +10,7 @@ import { DsAlert, DsPageHeader } from '@/components/profit-tracker/tracker-ds'
 import { cn } from '@/lib/utils'
 import { getOddsHealth } from '@/services/api/odds-collection-client'
 import type { HealthCron, HealthReport } from '@/types/odds-collection'
+import { InactiveOddsPanel } from './inactive-odds-panel'
 import { TrendCharts } from './trend-charts'
 
 const POLL_MS = 30_000
@@ -662,6 +663,9 @@ export default function BackofficeSalutePage() {
               </ul>
             </BoPanel>
           </div>
+
+          {/* §14.428: quote non attive per motivo, caricate a parte e solo a richiesta */}
+          <InactiveOddsPanel />
         </div>
       )}
     </>

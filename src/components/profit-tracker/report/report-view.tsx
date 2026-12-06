@@ -853,7 +853,7 @@ export function ReportView() {
                 </thead>
                 <tbody>
                   {detailItems.map((item) => (
-                    <tr key={`${item.kind}-${item.id}`} className={DS_ROW}>
+                    <tr key={`${item.kind}-${item.id}-${item.categoria}`} className={DS_ROW}>
                       <td className="ds-num-sm py-3 pr-2.5 pl-4 whitespace-nowrap">
                         {day(item.data)}
                       </td>
@@ -882,7 +882,7 @@ export function ReportView() {
 
             <ul className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
               {detailItems.map((item) => (
-                <li key={`${item.kind}-${item.id}`} className={DS_CARD}>
+                <li key={`${item.kind}-${item.id}-${item.categoria}`} className={DS_CARD}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col gap-1">
                       <span className="font-semibold text-pretty text-ds-ink">

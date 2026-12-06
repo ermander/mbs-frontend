@@ -10,12 +10,14 @@ import type {
   ActivityFeedResult,
   ActivityFeedSummary,
   ArchivedBet,
+  BetBonusInfo,
   BetCategory,
   BetLeg,
   BetLegRealizedLedgerListFilters,
   BetLegRealizedLedgerListResult,
   BetLegRealizedLedgerSummaryParams,
   BetLegRealizedLedgerSummaryResult,
+  BonusOrigin,
   Book,
   EnabledStatus,
   Holder,
@@ -702,6 +704,35 @@ export async function getProfitGoals(): Promise<ProfitGoalsResult> {
 /** Sets the goals of the sections sent from the current month on (the months before keep theirs). */
 export async function updateProfitGoals(obiettivi: ProfitGoalsUpdate): Promise<ProfitGoalsResult> {
   const response = await apiClient.put<ProfitGoalsResult>('/profit-tracker/goals', { obiettivi })
+  return response.data
+}
+
+// §14.435: the bet that generated a bonus and the legs that play it
+
+/** The bets that generated a bonus (or that a leg already plays): still to play first. */
+export async function listBonusOrigins(q?: string): Promise<BonusOrigin[]> {
+  const response = await apiClient.get<{ items: BonusOrigin[] }>('/profit-tracker/bonus-origins', {
+    params: q ? { q, limit: 200 } : { limit: 200 },
+  })
+  return response.data.items
+}
+
+/** A bet as the origin of a bonus and as the conversion of the bonus of other bets. */
+export async function getBetBonusInfo(betId: string): Promise<BetBonusInfo> {
+  const response = await apiClient.get<BetBonusInfo>(`/profit-tracker/bets/${betId}/bonus`)
+  return response.data
+}
+
+/** Links a «Bonus» leg to the bet that generated its bonus (null unlinks): balances do not change. */
+export async function setLegBonusOrigin(
+  betId: string,
+  legId: string,
+  origineBetId: string | null,
+): Promise<BetLeg> {
+  const response = await apiClient.put<BetLeg>(
+    `/profit-tracker/bets/${betId}/legs/${legId}/bonus-origine`,
+    { origineBetId },
+  )
   return response.data
 }
 

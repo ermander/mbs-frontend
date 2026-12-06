@@ -44,8 +44,8 @@ function defaultEventoDataLocal(): string {
  * The save modal of the offline «Risultato + Goal» calculator (§14.220):
  * the event typed by the admin (name, kickoff, competition) and one account
  * for the five legs, since the whole dutch lives inside one bookmaker; the
- * bet goes to the Profit Tracker as a surebet through `buildDutchBet`, like
- * the calculator of the page. The caller mounts it fresh at every opening.
+ * bet goes to the Profit Tracker as Risultato + Goal (§14.415) through
+ * `buildDutchBet`, like the calculator of the page. The caller mounts it fresh at every opening.
  */
 export function ResultBttsOfflineSaveModal({
   open,
@@ -196,7 +196,7 @@ export function ResultBttsOfflineSaveModal({
               </DialogTitle>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 I dati dell&apos;evento e il conto del bookmaker: le cinque gambe vanno sullo stesso
-                conto, categoria surebet.
+                conto, categoria Risultato + Goal.
               </p>
             </div>
 

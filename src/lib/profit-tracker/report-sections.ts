@@ -64,6 +64,31 @@ export function sectionTotals(
   return out
 }
 
+/**
+ * §14.435: per sezione, la parte del totale che viene dai bonus che ha generato e che sono stati
+ * giocati in giocate di altre sezioni (il rimborso dello 0-0 giocato con una surebet…). Stesso
+ * periodo di `sectionTotals`.
+ */
+export function sectionBonus(
+  categorie: ProfitReportCategoryAmount[],
+  year: number,
+  month: number | null,
+): Record<BetCategory, number> {
+  const out = Object.fromEntries(SECTION_KEYS.map((k) => [k, 0])) as Record<BetCategory, number>
+  for (const c of categorie) {
+    if (!isSectionKey(c.categoria) || !c.daBonus) continue
+    if (month == null) {
+      if (c.periodStart !== null) continue
+    } else {
+      if (c.periodStart === null) continue
+      const at = monthIndexOf(c.periodStart)
+      if (at.year !== year || at.month !== month) continue
+    }
+    out[c.categoria] += c.daBonus
+  }
+  return out
+}
+
 /** Il profitto di ogni sezione nei dodici mesi di `year`. */
 export function sectionMonths(
   categorie: ProfitReportCategoryAmount[],

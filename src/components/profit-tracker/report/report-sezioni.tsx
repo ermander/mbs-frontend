@@ -19,6 +19,7 @@ import {
   monthKey,
   monthsReached,
   sectionMonths,
+  sectionBonus,
   sectionTotals,
   type GoalProgress,
 } from '@/lib/profit-tracker/report-sections'
@@ -112,6 +113,10 @@ export function ReportSezioni({
     [categorie, year, selectedMonth],
   )
   const monthly = useMemo(() => sectionMonths(categorie, year), [categorie, year])
+  const bonus = useMemo(
+    () => sectionBonus(categorie, year, selectedMonth),
+    [categorie, year, selectedMonth],
+  )
 
   const currentYear = now.getFullYear()
   const currentMonth = now.getMonth()
@@ -204,6 +209,7 @@ export function ReportSezioni({
               icon={SECTION_ICON[key]}
               totale={amount.totale}
               giocate={amount.giocate}
+              daBonus={bonus[key]}
               isLoading={isLoading}
               dimmed={dimmed}
               selected={categoria === key}
@@ -275,6 +281,7 @@ function SectionCard({
   icon: Icon,
   totale,
   giocate,
+  daBonus = 0,
   isLoading,
   dimmed,
   selected,
@@ -286,6 +293,8 @@ function SectionCard({
   icon: LucideIcon
   totale: number
   giocate: number
+  /** §14.435: di `totale`, i bonus di questa sezione giocati in giocate di altre sezioni. */
+  daBonus?: number
   isLoading: boolean
   dimmed: boolean
   selected?: boolean
@@ -333,6 +342,11 @@ function SectionCard({
       <span className="ds-caption text-ds-ink-muted">
         {isLoading ? ' ' : dimmed ? 'Fuori dal filtro' : countLabel(giocate, 'giocata', 'giocate')}
       </span>
+      {!isLoading && !dimmed && daBonus > 0 && (
+        <span className="ds-caption -mt-1 text-pretty text-ds-ink-muted">
+          di cui {money(daBonus)} di bonus giocati in altre sezioni
+        </span>
+      )}
     </>
   )
   return (

@@ -20,6 +20,7 @@ import {
   dsDangerButtonClass,
   type GNoticeData,
 } from '@/components/profit-tracker/giocate-in-corso/giocate-ds'
+import { BetBonusPanel } from '@/components/profit-tracker/giocata/bet-bonus-panel'
 import { LegEditModal } from '@/components/profit-tracker/giocata/leg-edit-modal'
 import { getErrorMessage } from '@/lib/error-utils'
 import {
@@ -67,6 +68,9 @@ import type { BetLeg, BetStatus } from '@/types/profit-tracker'
  *
  * In cima, anche durante il caricamento, il pulsante «Torna alle giocate archiviate» o «Torna alle
  * giocate in corso» (§14.354): prima c'era solo la briciola, che non si leggeva come un pulsante.
+ *
+ * Nel riepilogo, dal §14.435, il bonus: su una gamba «Bonus» la giocata che l'ha generato, sulla
+ * giocata che ha generato un rimborso quanto è stato giocato e dove (anche nell'Archivio).
  */
 
 const NOTICE_MS = 7000
@@ -867,6 +871,15 @@ export function GiocataView({
               />
             </>
           )}
+          {/* §14.435: anche dall'Archivio, per collegare i bonus delle giocate passate. */}
+          <BetBonusPanel
+            bet={bet}
+            legs={legs}
+            onLegsChanged={async () => {
+              await fetchBetWithLegs(bet.id)
+            }}
+            onNotice={setNotice}
+          />
         </aside>
       </div>
 

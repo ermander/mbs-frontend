@@ -586,6 +586,38 @@ LEGS.unshift(
     { id: 'leg-105-1', betId: '105', eventoData: inDays(1, 18, 0), sport: 'tennis', eventoNome: 'Sinner - Alcaraz', competizione: 'ATP Parigi', mercato: 'Vincente', selezione: 'Sinner', metodo: 'punta', tipoBonus: 'bonus', accountId: 'a6', stake: 0, bonusValore: 50, quota: 1.72, rischio: 0, commissionePercentuale: 0, movimento: 0, statoEvento: 'in_corso', posizione: 0 },
     { id: 'leg-102-1', betId: '102', eventoData: inDays(3, 20, 45), sport: 'calcio', eventoNome: 'Lazio - Roma', competizione: 'Serie A', mercato: '1X2', selezione: 'X', metodo: 'punta', tipoBonus: 'none', accountId: 'a3', stake: 10, quota: 3.4, quotaRiferimento: 3.4, rischio: 0, bonusValore: 0, rimborsoValore: 0, commissionePercentuale: 0, movimento: 0, statoEvento: 'in_corso', eventoNotificato: false, posizione: 0 },
 );
+// §14.435: una «Risultato + GG/NG» finita 0-0 (rimborso 40 €), una surebet giocata con 20 € di quel
+// bonus e collegata (Report: +20 € a Risultato + Goal, l'aggio di 1 € alla surebet) e una valuebet
+// giocata con gli altri 20 €, persa e non ancora collegata (per provare il collegamento).
+BETS.push(
+    { id: '214', eventoData: inDays(-4, 20, 0), categoria: 'risultato_goal', sport: 'calcio', eventoNome: 'Tigre - Lanús', modalitaSaldo: 'reale', accountId: 'b365-1', statoEvento: 'perso', archiviata: true, archiviataAt: ago(3.5 * 86400), eventoNotificato: false, hasOpenLegs: false, createdAt: ago(5 * 86400) },
+    { id: '215', eventoData: inDays(-2, 21, 0), categoria: 'surebet', sport: 'calcio', eventoNome: 'Racing Club - Huracán', modalitaSaldo: 'bonus', accountId: 'b365-1', nota: 'Bonus del rimborso 0-0', statoEvento: 'vinto', archiviata: true, archiviataAt: ago(1.5 * 86400), eventoNotificato: false, hasOpenLegs: false, createdAt: ago(3 * 86400) },
+    { id: '216', eventoData: inDays(-1, 22, 0), categoria: 'valuebet', sport: 'calcio', eventoNome: 'Vélez Sarsfield - Talleres', modalitaSaldo: 'bonus', accountId: 'b365-1', statoEvento: 'perso', archiviata: true, archiviataAt: ago(0.5 * 86400), eventoNotificato: false, hasOpenLegs: false, createdAt: ago(2 * 86400) },
+);
+[['1 & GG', 10, 6.5], ['1 & NG', 10, 4.2], ['X & GG', 10, 5.8], ['2 & GG', 5, 9], ['2 & NG', 5, 7.5]].forEach(([selezione, stake, quota], i) => LEGS.push({ id: `leg-214-${i}`, betId: '214', eventoData: inDays(-4, 20, 0), sport: 'calcio', eventoNome: 'Tigre - Lanús', competizione: 'Primera División', mercato: '1X2 + GG/NG', selezione, metodo: 'punta', tipoBonus: 'none', accountId: 'b365-1', stake, quota, rischio: 0, commissionePercentuale: 0, movimento: -stake, statoEvento: 'perso', posizione: i }));
+LEGS.push(
+    { id: 'leg-215-0', betId: '215', eventoData: inDays(-2, 21, 0), sport: 'calcio', eventoNome: 'Racing Club - Huracán', competizione: 'Primera División', mercato: '1X2', selezione: '1', metodo: 'punta', tipoBonus: 'bonus', accountId: 'b365-1', stake: 0, bonusValore: 20, quota: 2.1, rischio: 0, commissionePercentuale: 0, movimento: 42, statoEvento: 'vinto', posizione: 0, bonusOrigineBetId: '214' },
+    { id: 'leg-215-1', betId: '215', eventoData: inDays(-2, 21, 0), sport: 'calcio', eventoNome: 'Racing Club - Huracán', competizione: 'Primera División', mercato: '1X2', selezione: 'X2', metodo: 'punta', tipoBonus: 'none', accountId: 'a1', stake: 21, quota: 2, rischio: 0, commissionePercentuale: 0, movimento: -21, statoEvento: 'perso', posizione: 1 },
+    { id: 'leg-216-0', betId: '216', eventoData: inDays(-1, 22, 0), sport: 'calcio', eventoNome: 'Vélez Sarsfield - Talleres', competizione: 'Primera División', mercato: 'Over/Under 2,5', selezione: 'Over', metodo: 'punta', tipoBonus: 'bonus', accountId: 'b365-1', stake: 0, bonusValore: 20, quota: 2.3, rischio: 0, commissionePercentuale: 0, movimento: 0, statoEvento: 'perso', posizione: 0 },
+);
+// §14.435: le giocate che il Report del mock legge dal ledger (le altre restano fuori, come prima).
+const REPORT_LEDGER_BETS = new Set(['214', '215', '216']);
+// §14.435: le regole del backend (bonus-origin.ts): quota del bonus spostata all'origine e rimborso generato.
+const bonusShareOf = (l) => {
+    const b = Number(l.bonusValore ?? 0);
+    if (l.metodo !== 'punta' || l.tipoBonus !== 'bonus' || !(b > 0)) return 0;
+    if (l.statoEvento === 'perso') return b;
+    if (l.statoEvento === 'vinto') return Math.round(b * (1 - (l.commissionePercentuale ?? 0) / 100) * 100) / 100;
+    return 0;
+};
+const bonusOriginOf = (bet) => {
+    const legs = LEGS.filter((l) => l.betId === bet.id);
+    const rimborso = bet.categoria === 'risultato_goal' && legs.length > 0 && legs.every((l) => l.statoEvento === 'perso')
+        ? legs.reduce((s, l) => s + Number(l.stake ?? 0) + (l.tipoBonus === 'bonus' ? Number(l.bonusValore ?? 0) : 0), 0)
+        : legs.filter((l) => l.tipoBonus === 'rimborso' && l.statoEvento === 'perso').reduce((s, l) => s + Number(l.rimborsoValore ?? 0), 0);
+    const giocato = LEGS.filter((l) => l.bonusOrigineBetId === bet.id && l.tipoBonus === 'bonus' && l.statoEvento !== 'annullato').reduce((s, l) => s + Number(l.bonusValore ?? 0), 0);
+    return { betId: bet.id, eventoNome: bet.eventoNome, eventoData: bet.eventoData, categoria: bet.categoria, archiviata: !!bet.archiviata, rimborso, giocato, daGiocare: Math.max(0, Math.round((rimborso - giocato) * 100) / 100) };
+};
 const GLOBAL_BOOKS = [
     { id: 'g-sisal', nome: 'Sisal', descrizione: 'Book globale con descrizione da svuotare', isExchange: false, genericUrl: 'https://www.sisal.it', externalId: 'sisal', isGlobal: true },
 ];
@@ -1459,6 +1491,49 @@ const server = http.createServer(async (req, res) => {
     }
     // §14.283: PATCH e DELETE di una gamba come il backend: solo i campi di betLegsValidation.update
     // (mercato e selezione compresi, metodo no); alla liquidazione un movimento semplice per vedere il guadagno.
+    // §14.435: le giocate che hanno generato un bonus, il bonus di una giocata, il collegamento di una gamba.
+    if (path === '/api/profit-tracker/bonus-origins' && req.method === 'GET') {
+        const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50) || 50));
+        const items = BETS.map(bonusOriginOf)
+            .filter((o) => (o.rimborso > 0 || o.giocato > 0) && (!q || o.eventoNome.toLowerCase().includes(q) || o.betId === q))
+            .sort((a, b) => ((b.daGiocare > 0) - (a.daGiocare > 0)) || (a.eventoData < b.eventoData ? 1 : -1));
+        return send(200, { items: items.slice(0, limit) });
+    }
+    const bonusInfo = path.match(/^\/api\/profit-tracker\/bets\/([^/]+)\/bonus$/);
+    if (bonusInfo && req.method === 'GET') {
+        const bet = BETS.find((b) => b.id === bonusInfo[1]);
+        if (!bet) return send(404, { message: 'Giocata non trovata', code: 'BET_NOT_FOUND' });
+        const self = bonusOriginOf(bet);
+        const conversioni = LEGS.filter((l) => l.bonusOrigineBetId === bet.id)
+            .map((l) => ({ l, b: BETS.find((x) => x.id === l.betId) }))
+            .filter(({ b }) => b)
+            .sort((x, y) => (x.b.eventoData < y.b.eventoData ? -1 : x.b.eventoData > y.b.eventoData ? 1 : (x.l.posizione ?? 0) - (y.l.posizione ?? 0)))
+            .map(({ l, b }) => ({ betId: b.id, legId: l.id, eventoNome: b.eventoNome, eventoData: b.eventoData, categoria: b.categoria, archiviata: !!b.archiviata, bonus: Number(l.bonusValore ?? 0), quota: l.quota, statoEvento: l.statoEvento, quotaBonus: bonusShareOf(l) }));
+        const origini = LEGS.filter((l) => l.betId === bet.id && l.bonusOrigineBetId)
+            .map((l) => ({ legId: l.id, o: BETS.find((x) => x.id === l.bonusOrigineBetId) }))
+            .filter(({ o }) => o)
+            .map(({ legId, o }) => ({ legId, origine: bonusOriginOf(o) }));
+        return send(200, { rimborso: self.rimborso > 0 || conversioni.length > 0 ? { ...self, conversioni } : null, origini });
+    }
+    const legOrigin = path.match(/^\/api\/profit-tracker\/bets\/([^/]+)\/legs\/([^/]+)\/bonus-origine$/);
+    if (legOrigin && req.method === 'PUT') {
+        const body = (await readBody(req)) || {};
+        saved.patches.push({ method: 'PUT', path, body });
+        console.log('  bonus-origine:', legOrigin[2], JSON.stringify(body));
+        const leg = LEGS.find((l) => l.id === legOrigin[2] && l.betId === legOrigin[1]);
+        if (!leg) return send(404, { message: 'Gamba non trovata', code: 'LEG_NOT_FOUND' });
+        const origine = body.origineBetId == null ? null : String(body.origineBetId);
+        if (origine !== null) {
+            if (leg.metodo !== 'punta' || leg.tipoBonus !== 'bonus') return send(400, { message: 'Si collega solo una gamba di punta giocata con un bonus', code: 'BONUS_ORIGIN_NOT_BONUS' });
+            if (origine === leg.betId) return send(400, { message: 'Una giocata non può giocare il bonus che ha generato lei stessa', code: 'BONUS_ORIGIN_SELF' });
+            if (!BETS.some((b) => b.id === origine)) return send(404, { message: 'Giocata d’origine non trovata', code: 'BONUS_ORIGIN_NOT_FOUND' });
+            leg.bonusOrigineBetId = origine;
+        } else {
+            delete leg.bonusOrigineBetId;
+        }
+        return send(200, leg);
+    }
     const legOne = path.match(/^\/api\/profit-tracker\/bets\/([^/]+)\/legs\/([^/]+)$/);
     if (legOne && (req.method === 'PATCH' || req.method === 'DELETE')) {
         const i = LEGS.findIndex((l) => l.id === legOne[2] && l.betId === legOne[1]);
@@ -1476,6 +1551,8 @@ const server = http.createServer(async (req, res) => {
         const FIELDS = ['eventoData', 'eventoNome', 'mercato', 'selezione', 'stake', 'quota', 'quotaRiferimento', 'quotaReale', 'rischio', 'commissionePercentuale', 'statoEvento', 'tag', 'movimento', 'tipoBonus', 'bonusValore', 'rimborsoValore', 'accountId'];
         const leg = LEGS[i];
         for (const k of FIELDS) if (k in body) leg[k] = (k === 'selezione' && !body[k]) || (k === 'quotaReale' && body[k] == null) ? undefined : body[k];
+        // §14.435: come il backend, una gamba che non è più «bonus» perde il collegamento all'origine.
+        if (leg.tipoBonus !== 'bonus') delete leg.bonusOrigineBetId;
         const c = (leg.commissionePercentuale ?? 0) / 100;
         const mov = { vinto: leg.metodo === 'punta' ? leg.stake * (leg.quota - 1) : leg.stake * (1 - c), perso: leg.metodo === 'punta' ? -leg.stake : -leg.stake * (leg.quota - 1) };
         leg.movimento = Math.round((mov[leg.statoEvento] ?? 0) * 100) / 100;
@@ -1758,6 +1835,28 @@ const server = http.createServer(async (req, res) => {
                 rows.push({ importo: m.tipo === 'ricarica' ? m.valore : -m.valore, data: m.dataRegistrazione, accountId: null, bookId: null, holderId: h, sezione: c.natura, categoria: c.slug, categoriaNome: c.nome, refId: `wm:${m.id}`, kind: m.tipo, id: m.id, nome: m.descrizione ?? null, walletId: m.walletId });
             }
         }
+        // §14.435: le giocate del tracker nel ledger (una riga per giocata e conto) e la quota del bonus
+        // delle gambe collegate, tolta alla categoria della giocata e data a quella dell'origine.
+        for (const b of BETS.filter((x) => REPORT_LEDGER_BETS.has(x.id))) {
+            const data = new Date(Date.parse(b.eventoData) + 2 * 3600_000).toISOString();
+            if (!inWindow(data)) continue;
+            const push = (acc, importo, cat, bonusIn) => {
+                if (!acc || (holderId && acc.holderId !== holderId) || (accountId && acc.id !== accountId) || (bookId && acc.bookId !== bookId) || (categoria && cat !== categoria)) return;
+                rows.push({ importo, data, accountId: acc.id, bookId: acc.bookId, holderId: acc.holderId, sezione: 'giocate', categoria: cat, categoriaNome: null, refId: `bet:${b.id}`, kind: 'bet', id: b.id, nome: b.eventoNome, walletId: null, bonusIn });
+            };
+            const legs = LEGS.filter((l) => l.betId === b.id && (l.statoEvento === 'vinto' || l.statoEvento === 'perso'));
+            const perAccount = new Map();
+            for (const l of legs) if (l.movimento) perAccount.set(l.accountId, (perAccount.get(l.accountId) ?? 0) + l.movimento);
+            for (const [accId, importo] of perAccount) push(ACCOUNTS.find((x) => x.id === accId), Math.round(importo * 100) / 100, b.categoria, 0);
+            for (const l of legs) {
+                const o = l.bonusOrigineBetId ? BETS.find((x) => x.id === l.bonusOrigineBetId) : null;
+                const share = bonusShareOf(l);
+                if (!o || !share || o.categoria === b.categoria) continue;
+                const acc = ACCOUNTS.find((x) => x.id === l.accountId);
+                push(acc, share, o.categoria, share);
+                push(acc, -share, b.categoria, 0);
+            }
+        }
         for (const r of REPORT_HISTORY) {
             if (!inWindow(r.data) || (categoria && r.categoria !== categoria)) continue;
             const acc = ACCOUNTS.find((x) => x.id === r.who);
@@ -1777,7 +1876,7 @@ const server = http.createServer(async (req, res) => {
         const sum = (sez) => rows.filter((r) => r.sezione === sez).reduce((s, r) => s + r.importo, 0);
         const profittoGiocate = sum('giocate'); const altreEntrate = sum('reddito'); const costiAttivita = -sum('costo_attivita'); const spesePersonali = -sum('spesa_personale');
         const nettoAttivita = profittoGiocate - costiAttivita;
-        return { profittoGiocate, altreEntrate, costiAttivita, spesePersonali, nettoAttivita, netto: nettoAttivita + altreEntrate - spesePersonali, giocate: rows.filter((r) => r.sezione === 'giocate').length, movimenti: rows.filter((r) => r.sezione !== 'giocate').length };
+        return { profittoGiocate, altreEntrate, costiAttivita, spesePersonali, nettoAttivita, netto: nettoAttivita + altreEntrate - spesePersonali, giocate: new Set(rows.filter((r) => r.sezione === 'giocate').map((r) => r.refId)).size, movimenti: rows.filter((r) => r.sezione !== 'giocate').length };
     };
     if (path === '/api/profit-tracker/report') {
         const q = url.searchParams; const rows = reportRows();
@@ -1799,8 +1898,8 @@ const server = http.createServer(async (req, res) => {
         for (const r of rows.filter((x) => x.sezione === 'giocate')) {
             for (const periodStart of [monthOf(r.data), null]) {
                 const key = `${periodStart}|${r.categoria}`;
-                const c = catMap.get(key) ?? { periodStart, categoria: r.categoria, totale: 0, refs: new Set() };
-                c.totale += r.importo; c.refs.add(r.refId); catMap.set(key, c);
+                const c = catMap.get(key) ?? { periodStart, categoria: r.categoria, totale: 0, daBonus: 0, refs: new Set() };
+                c.totale += r.importo; c.daBonus += r.bonusIn ?? 0; c.refs.add(r.refId); catMap.set(key, c);
             }
         }
         const categorie = [...catMap.values()].map(({ refs, ...c }) => ({ ...c, giocate: refs.size }));
@@ -1830,7 +1929,16 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === '/api/profit-tracker/report/detail') {
         const q = url.searchParams; const page = Number(q.get('page') ?? 1); const limit = Number(q.get('limit') ?? 25);
-        const items = reportRows().sort((a, b) => (a.data < b.data ? 1 : -1)).map((r) => ({ kind: r.kind, id: r.id, nome: r.nome, categoria: r.categoria, categoriaNome: r.categoriaNome, sezione: r.sezione, data: r.data, importo: r.importo, accountIds: r.accountId ? [r.accountId] : [], walletId: r.walletId, holderId: r.holderId }));
+        // §14.435: una voce per giocata e categoria (una giocata con il bonus collegato ne ha due), come il backend.
+        const merged = new Map();
+        for (const r of reportRows()) {
+            const key = `${r.kind}|${r.id}|${r.categoria}`;
+            const m = merged.get(key);
+            if (!m) { merged.set(key, { ...r, accountIds: r.accountId ? [r.accountId] : [] }); continue; }
+            m.importo = Math.round((m.importo + r.importo) * 100) / 100;
+            if (r.accountId && !m.accountIds.includes(r.accountId)) m.accountIds.push(r.accountId);
+        }
+        const items = [...merged.values()].sort((a, b) => (a.data < b.data ? 1 : -1)).map((r) => ({ kind: r.kind, id: r.id, nome: r.nome, categoria: r.categoria, categoriaNome: r.categoriaNome, sezione: r.sezione, data: r.data, importo: r.importo, accountIds: r.accountIds, walletId: r.walletId, holderId: r.holderId }));
         return send(200, { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit });
     }
     // Dashboard (feature/dashboard): profitto mensile realizzato dell'anno, con un mese in perdita,

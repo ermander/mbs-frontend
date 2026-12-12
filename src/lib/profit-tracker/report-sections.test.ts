@@ -9,6 +9,7 @@ import {
   goalsOfMonth,
   monthKey,
   monthsReached,
+  sectionBonus,
   sectionMonths,
   sectionTotals,
 } from '@/lib/profit-tracker/report-sections'
@@ -168,5 +169,30 @@ describe('goals', () => {
     expect(daysLeftInMonth(new Date(2026, 10, 27, 19, 0))).toBe(4)
     expect(daysLeftInMonth(new Date(2026, 10, 30, 9, 0))).toBe(1)
     expect(daysLeftInMonth(new Date(2026, 1, 1, 9, 0))).toBe(28)
+  })
+})
+
+describe('sectionBonus (§14.435)', () => {
+  const withBonus: ProfitReportCategoryAmount[] = [
+    { ...cat(null, 'risultato_goal', 120, 3), daBonus: 30 },
+    { ...cat('2026-12-01T00:00:00.000Z', 'risultato_goal', 30, 2), daBonus: 30 },
+    { ...cat('2026-11-01T00:00:00.000Z', 'risultato_goal', 90, 1), daBonus: 0 },
+    cat(null, 'surebet', 1, 1),
+    { ...cat(null, 'roulette', 5, 1), daBonus: 4 },
+  ]
+
+  it('sums the bonus shares per section, for the period or a month', () => {
+    expect(sectionBonus(withBonus, 2026, null)).toEqual({
+      matched_betting: 0,
+      surebet: 0,
+      valuebet: 0,
+      risultato_goal: 30,
+    })
+    expect(sectionBonus(withBonus, 2026, 11).risultato_goal).toBe(30)
+    expect(sectionBonus(withBonus, 2026, 10).risultato_goal).toBe(0)
+  })
+
+  it('is 0 everywhere with an older backend (no daBonus)', () => {
+    expect(Object.values(sectionBonus(CATEGORIE, 2026, null)).every((v) => v === 0)).toBe(true)
   })
 })

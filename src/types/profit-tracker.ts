@@ -248,6 +248,8 @@ export interface ProfitReportCategoryAmount {
   categoria: string
   totale: number
   giocate: number
+  /** §14.435: di `totale`, le quote dei bonus di questa sezione giocati in giocate di altre sezioni. */
+  daBonus?: number
 }
 
 export interface ProfitReportRow {
@@ -342,12 +344,53 @@ export interface BetLeg {
   rischio: number
   bonusValore?: number
   rimborsoValore?: number
+  /**
+   * §14.435: su una gamba «Bonus», la giocata che ha generato il bonus (una Risultato + Goal persa
+   * sullo 0-0…): il Report sposta la quota del bonus nella sezione di quella giocata.
+   */
+  bonusOrigineBetId?: string | null
   commissionePercentuale?: number
   movimento: number
   eventoNotificato?: boolean
   statoEvento: BetStatus
   tag?: string
   posizione?: number
+}
+
+/** §14.435: una giocata che ha generato un bonus (o che una gamba gioca già), per il collegamento. */
+export interface BonusOrigin {
+  betId: string
+  eventoNome: string
+  eventoData: string
+  categoria: BetCategory
+  archiviata: boolean
+  /** Il rimborso generato (0 se la giocata non ne ha generato ma una gamba la indica). */
+  rimborso: number
+  /** Il bonus delle gambe collegate, senza quelle annullate. */
+  giocato: number
+  daGiocare: number
+}
+
+/** §14.435: una gamba che gioca il bonus di una giocata, vista dalla giocata d'origine. */
+export interface BonusConversion {
+  betId: string
+  legId: string
+  eventoNome: string
+  eventoData: string
+  categoria: BetCategory
+  archiviata: boolean
+  bonus: number
+  quota: number
+  statoEvento: BetStatus
+  /** La quota che il Report sposta nella sezione d'origine (0 finché la gamba è aperta o se annullata). */
+  quotaBonus: number
+}
+
+export interface BetBonusInfo {
+  /** La giocata come origine: rimborso generato e gambe che lo giocano; null se niente. */
+  rimborso: (BonusOrigin & { conversioni: BonusConversion[] }) | null
+  /** La giocata come conversione: la giocata d'origine di ogni gamba collegata. */
+  origini: { legId: string; origine: BonusOrigin }[]
 }
 
 export interface QuickBet {

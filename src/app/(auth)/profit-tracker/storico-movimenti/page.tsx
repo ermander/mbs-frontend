@@ -4,6 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ProfitTrackerPageShell } from '@/components/profit-tracker/profit-tracker-page-shell'
+import { useAccountInfo } from '@/components/profit-tracker/giocate-rapide/use-account-info'
+import { GSelect, GTextField } from '@/components/profit-tracker/giocate-in-corso/giocate-ds'
+import { DS_PANEL } from '@/components/profit-tracker/tracker-ds'
+import { dsButtonClass } from '@/components/landing/ds-primitives'
+import { OmDropdown, type OmOption } from '@/components/strumenti/scanner-v2/om-ds'
+import { cn } from '@/lib/utils'
 import { useProfitTrackerStore } from '@/stores/profit-tracker-store'
 import { getActivityFeed, getActivityFeedSummary } from '@/services/api/profit-tracker-client'
 import { getErrorMessage } from '@/lib/error-utils'
@@ -40,6 +46,12 @@ const SOURCE_COLORS: Record<ActivityFeedSource, string> = {
   spesa: 'bg-destructive/15 text-destructive border border-border',
   trasferimento: 'bg-muted text-muted-foreground border border-border',
 }
+
+const STATO_OPTIONS: { value: AccountMovementStato | ''; label: string }[] = [
+  { value: '', label: 'Tutti' },
+  { value: 'in_attesa', label: 'In attesa' },
+  { value: 'pagato', label: 'Pagato' },
+]
 
 const FILTER_OPTIONS: { value: ActivityFeedSource | ''; label: string }[] = [
   { value: '', label: 'Tutte' },
@@ -94,6 +106,7 @@ export { StoricoMovimentiPage as StoricoMovimentiContent }
 export default function StoricoMovimentiPage() {
   const allAccounts = useProfitTrackerStore((s) => s.allAccounts)
   const wallets = useProfitTrackerStore((s) => s.wallets)
+  const holders = useProfitTrackerStore((s) => s.allHolders)
   const fetchAllAccounts = useProfitTrackerStore((s) => s.fetchAllAccounts)
   const fetchWallets = useProfitTrackerStore((s) => s.fetchWallets)
   const markAccountMovementPaid = useProfitTrackerStore((s) => s.markAccountMovementPaid)
@@ -115,6 +128,27 @@ export default function StoricoMovimentiPage() {
   const [categoriaFilter, setCategoriaFilter] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+
+  const { accountOptions } = useAccountInfo()
+  // Più collaboratori hanno lo stesso metodo (PayPal…): la voce dice anche di chi è il wallet.
+  const walletOptions = useMemo<OmOption[]>(
+    () =>
+      wallets
+        .map((w) => {
+          const holder = holders.find((h) => h.id === w.holderId)
+          return { value: w.id, label: holder ? `${w.nome} · ${holder.nome}` : w.nome }
+        })
+        .sort((a, b) => a.label.localeCompare(b.label, 'it')),
+    [wallets, holders],
+  )
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: '', label: 'Tutte' },
+      ...movementCategories.map((c) => ({ value: c.slug, label: c.nome })),
+    ],
+    [movementCategories],
+  )
 
   const resolveAccountName = useCallback(
     (accountId: string | null) => {
@@ -244,102 +278,81 @@ export default function StoricoMovimentiPage() {
       sectionTitle="Storico movimenti"
       sectionDescription="Tutte le transazioni finanziarie: scommesse, giocate rapide, depositi, prelievi e altro."
     >
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card/70 p-4 shadow-xs sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Tipo</label>
-          <select
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value as ActivityFeedSource | '')}
-          >
-            {FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Stato prelievo</label>
-          <select
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={statoFilter}
-            onChange={(e) => setStatoFilter(e.target.value as AccountMovementStato | '')}
-          >
-            <option value="">Tutti</option>
-            <option value="in_attesa">In attesa</option>
-            <option value="pagato">Pagato</option>
-          </select>
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Conto</label>
-          <select
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={accountFilter}
-            onChange={(e) => setAccountFilter(e.target.value)}
-          >
-            <option value="">Tutti</option>
-            {allAccounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Wallet</label>
-          <select
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={walletFilter}
-            onChange={(e) => setWalletFilter(e.target.value)}
-          >
-            <option value="">Tutti</option>
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Categoria</label>
-          <select
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={categoriaFilter}
-            onChange={(e) => setCategoriaFilter(e.target.value)}
-          >
-            <option value="">Tutte</option>
-            {movementCategories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">Da</label>
-          <input
-            type="date"
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-        </div>
-        <div className="flex w-full flex-col gap-1 sm:w-auto">
-          <label className="text-xs font-medium text-muted-foreground">A</label>
-          <input
-            type="date"
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm sm:w-auto"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
-        </div>
-        <button
-          type="button"
-          className="mt-1 h-9 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:mt-0 sm:w-auto"
-          onClick={handleFilter}
-        >
+      {/* Filtri: gli stessi campi del design delle altre pagine del Tracker; conto e wallet sono il
+          menu con la ricerca (OmDropdown), come in Giocate rapide e Report. */}
+      <div
+        className={cn(
+          DS_PANEL,
+          'grid grid-cols-1 items-end gap-4 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4',
+        )}
+      >
+        <GSelect
+          id="storico-filtro-tipo"
+          label="Tipo"
+          size="sm"
+          options={FILTER_OPTIONS}
+          value={sourceFilter}
+          onChange={(v) => setSourceFilter(v as ActivityFeedSource | '')}
+        />
+        <GSelect
+          id="storico-filtro-stato"
+          label="Stato prelievo"
+          size="sm"
+          options={STATO_OPTIONS}
+          value={statoFilter}
+          onChange={(v) => setStatoFilter(v as AccountMovementStato | '')}
+        />
+        <OmDropdown
+          id="storico-filtro-conto"
+          className="gap-1"
+          label="Conto"
+          allLabel="Tutti i conti"
+          single
+          size="sm"
+          panelWidth={300}
+          emptyText="Nessun conto con questo nome."
+          options={accountOptions}
+          selected={accountFilter ? [accountFilter] : []}
+          onChange={(next) => setAccountFilter(next[0] ?? '')}
+        />
+        <OmDropdown
+          id="storico-filtro-wallet"
+          className="gap-1"
+          label="Wallet"
+          allLabel="Tutti i wallet"
+          single
+          size="sm"
+          panelWidth={300}
+          emptyText="Nessun wallet con questo nome."
+          options={walletOptions}
+          selected={walletFilter ? [walletFilter] : []}
+          onChange={(next) => setWalletFilter(next[0] ?? '')}
+        />
+        <GSelect
+          id="storico-filtro-categoria"
+          label="Categoria"
+          size="sm"
+          options={categoryOptions}
+          value={categoriaFilter}
+          onChange={setCategoriaFilter}
+        />
+        <GTextField
+          id="storico-filtro-da"
+          label="Da"
+          size="sm"
+          type="date"
+          value={fromDate}
+          onChange={setFromDate}
+        />
+        <GTextField
+          id="storico-filtro-a"
+          label="A"
+          size="sm"
+          type="date"
+          value={toDate}
+          onChange={setToDate}
+        />
+        <button type="button" className={dsButtonClass('primary', 'sm')} onClick={handleFilter}>
           Filtra
         </button>
       </div>

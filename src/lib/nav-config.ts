@@ -37,6 +37,7 @@ import {
   Columns3,
   Medal,
   Unlink,
+  ScanSearch,
 } from 'lucide-react'
 
 import type { AuthUser, UserRole } from '@/services/api/auth-client'
@@ -184,6 +185,7 @@ export const authNavSections: AuthNavSection[] = [
       { label: 'Salute', href: '/backoffice/salute', icon: Activity },
       { label: 'Bookmaker', href: '/backoffice/books', icon: BookMarked },
       { label: 'Offerte', href: '/backoffice/offerte', icon: Gift },
+      { label: 'Promo dai siti', href: '/backoffice/promo-siti', icon: ScanSearch },
       { label: 'Metodi di pagamento', href: '/backoffice/payment-methods', icon: CreditCard },
       { label: 'Categorie movimenti', href: '/backoffice/movement-categories', icon: Tags },
       { label: 'Scraper', href: '/backoffice/scrapers', icon: Bot },

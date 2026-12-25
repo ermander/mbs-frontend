@@ -4,6 +4,7 @@
  * drill-down, with the shapes of the backend DTOs (services/api/backoffice-*-client.ts). Data
  * lives in memory and is made up: enough rows to see every state of the pages, not a copy of prod.
  */
+const { createSitePromosMock } = require('./site-promos')
 const { createUnmatchedMock } = require('./unmatched')
 
 const DAY = 86_400_000
@@ -187,6 +188,7 @@ function buildFixtures(now) {
 
 function createBackofficeMock(now) {
   const unmatched = createUnmatchedMock(now)
+  const sitePromos = createSitePromosMock(now)
   const fixtures = buildFixtures(now)
   const fixtureById = new Map(fixtures.map((f) => [f.eventId, f]))
 
@@ -831,6 +833,17 @@ function createBackofficeMock(now) {
     }
     if (path === '/api/odds-collection/review-queue/provider/budget') {
       send(200, budget)
+      return true
+    }
+    // §14.440: «Promo dai siti» (mock-api/site-promos.js).
+    if (path === '/api/backoffice/site-promos' && method === 'GET') {
+      send(200, sitePromos.list())
+      return true
+    }
+    const sitePromoMatch = path.match(/^\/api\/backoffice\/site-promos\/([^/]+)$/)
+    if (sitePromoMatch && method === 'GET') {
+      const promo = sitePromos.detail(Number(sitePromoMatch[1]))
+      send(promo ? 200 : 404, promo ?? { message: 'Promo non trovata' })
       return true
     }
     // §14.428: «Partite non abbinate» (mock-api/unmatched.js).

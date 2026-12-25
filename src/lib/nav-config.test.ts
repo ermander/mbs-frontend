@@ -35,8 +35,9 @@ describe('visibleNavSections', () => {
     expect(sections[1][1]).toHaveLength(6)
     expect(sections[1][1]).not.toContain('Dashboard')
     expect(sections[2][1]).toEqual(['Forum'])
-    // 13 dal §14.262: «Offerte», l'editor delle guide; 14 dal §14.428: «Partite non abbinate».
-    expect(sections[3][1]).toHaveLength(14)
+    // 13 dal §14.262: «Offerte», l'editor delle guide; 14 dal §14.428: «Partite non abbinate»;
+    // 15 dal §14.440: «Promo dai siti».
+    expect(sections[3][1]).toHaveLength(15)
     expect(sections[3][1]).toContain('Offerte')
     expect(sections[3][1]).toContain('Partite non abbinate')
   })
